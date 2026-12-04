@@ -302,27 +302,57 @@ const INK='#41362b',COL={cream:'#fffdf9',blue:'#86aedb',red:'#e9806c',yel:'#f2c7
 (function(){
   let score=0,cur,done;
   const NV=Niveles($('#tr6'),['¿Cuántos resultados?','Formas de un resultado','Probabilidad exacta','Al menos uno','Tres monedas'],()=>q());
+  const VERDE='#2e8b57';
   function arbol(m,hit){let leaves=[];const f=(pre)=>pre.length===m?leaves.push(pre):(f(pre+'A'),f(pre+'S'));f('');
-    const W=320,H=m===2?200:230,x0=22,dx=(W-60)/m,yL=i=>14+(i+.5)*(H-24)/leaves.length;let s='';
-    const nodos=(pre,y0,x)=>{};
-    // líneas y etiquetas
+    const W=320,H=[0,130,200,230,380][m],x0=22,dx=(W-60)/m,yL=i=>14+(i+.5)*(H-24)/leaves.length;let s='';
+    const lit=pre=>!!hit&&leaves.some(l=>l.startsWith(pre)&&hit(l));
     const pos=pre=>{const cover=leaves.map((l,i)=>l.startsWith(pre)?i:-1).filter(i=>i>=0);return yL((cover[0]+cover[cover.length-1])/2);};
     const px=d=>x0+d*dx;
-    const rec=(pre)=>{const d=pre.length,y=pos(pre);if(d===m)return;['A','S'].forEach(c=>{const q=pre+c,yq=pos(q);s+=`<line x1="${px(d)}" y1="${y}" x2="${px(d+1)}" y2="${yq}" stroke="${INK}" stroke-width="3"/><text x="${(px(d)+px(d+1))/2-(c==="A"?4:-4)}" y="${(y+yq)/2+(c==="A"?-4:12)}" style="font-size:13px">${c}</text>`;rec(q);});};
+    const rec=(pre)=>{const d=pre.length,y=pos(pre);if(d===m)return;['A','S'].forEach(c=>{const q=pre+c,yq=pos(q),on=lit(q);
+      s+=`<line x1="${px(d)}" y1="${y}" x2="${px(d+1)}" y2="${yq}" stroke="${on?VERDE:INK}" stroke-width="${on?6:3}"${hit&&!on?' opacity=".3"':''}/><text x="${(px(d)+px(d+1))/2-(c==="A"?4:-4)}" y="${(y+yq)/2+(c==="A"?-4:12)}" style="font-size:13px"${hit&&!on?' opacity=".4"':''}>${c}</text>`;rec(q);});};
     s+=`<circle cx="${px(0)}" cy="${pos('')}" r="6" fill="${INK}"/>`;rec('');
-    leaves.forEach((l,i)=>{const y=yL(i),on=hit&&hit(l);s+=`<rect class="${on?'hit':''}" x="${px(m)+6}" y="${y-11}" width="${m*14+14}" height="22" rx="6" fill="${on?'#9fd3ab':COL.cream}" stroke="${INK}" stroke-width="2.5"/><text x="${px(m)+13}" y="${y+5}" style="font-size:14px">${l}</text>`;});
+    leaves.forEach((l,i)=>{const y=yL(i),on=hit&&hit(l);s+=`<rect class="${on?'hit':''}" x="${px(m)+6}" y="${y-11}" width="${m*14+14}" height="22" rx="6" fill="${on?'#9fd3ab':COL.cream}" stroke="${on?VERDE:INK}" stroke-width="${on?4:2.5}"${hit&&!on?' opacity=".5"':''}/><text x="${px(m)+13}" y="${y+5}" style="font-size:14px"${hit&&!on?' opacity=".5"':''}>${l}</text>`;});
     $('#tr6').setAttribute('viewBox',`0 0 ${W+20} ${H}`);$('#tr6').innerHTML=s;return leaves;}
-  const na=l=>(l.match(/A/g)||[]).length;
-  function q(){done=false;$('#m6').textContent='';const L=NV.get(),o=$('#o6');const m=L===4?3:2;const all=arbol(m);const N=all.length;let t,ans,msg,hit=null;
-    if(L===0){t=`Lanzamos ${m} monedas. ¿Cuántos resultados posibles hay?`;ans=String(N);msg=`2 × 2${m===3?' × 2':''} = ${N}`;hit=()=>true;Construir(o,{max:2,submit:v=>res(String(v[0]))});}
-    else if(L===1){const k=rnd(m+1);t=`Lanzamos 2 monedas. ¿De cuántas formas salen exactamente ${k} águilas?`;hit=l=>na(l)===k;ans=String(all.filter(hit).length);msg=`${ans} de ${N}`;Construir(o,{max:2,submit:v=>res(String(v[0]))});}
-    else if(L===2){const k=rnd(3);t=`Lanzamos 2 monedas. ¿Qué probabilidad hay de ${k} águilas?`;hit=l=>na(l)===k;const c=all.filter(hit).length;ans=fr(c,N);msg=`${c} de ${N} = ${ans}`;Construir(o,{n:2,sep:'/',labels:['arriba','abajo'],max:2,submit:v=>res(fr(v[0],v[1]))});}
-    else if(L===3){const k=1+rnd(2);t=`Lanzamos 2 monedas. ¿Qué probabilidad hay de al menos ${k} ${k===1?'águila':'águilas'}?`;hit=l=>na(l)>=k;const c=all.filter(hit).length;ans=fr(c,N);msg=`${c} de ${N} = ${ans}`;Construir(o,{n:2,sep:'/',labels:['arriba','abajo'],max:2,submit:v=>res(fr(v[0],v[1]))});}
-    else{const k=rnd(4);const kind=rnd(2);hit=l=>na(l)===k;const c=all.filter(hit).length;if(kind===0){t=`Lanzamos 3 monedas. ¿Cuántos resultados posibles hay?`;hit=()=>true;ans='8';msg='2 × 2 × 2 = 8';Construir(o,{max:2,submit:v=>res(String(v[0]))});}
-      else{t=`Lanzamos 3 monedas. ¿Qué probabilidad hay de ${k} águilas?`;ans=fr(c,8);msg=`${c} de 8 = ${ans}`;Construir(o,{n:2,sep:'/',labels:['arriba','abajo'],max:2,submit:v=>res(fr(v[0],v[1]))});}}
-    cur={ans,msg,hit,m};$('#q6').textContent=t;}
-  function res(x){if(String(x)===cur.ans){if(!done){score++;$('#sc6').textContent=score;}done=true;arbol(cur.m,cur.hit);$('#m6').innerHTML=`<span class="ok">¡Correcto!</span> ${cur.msg}`;}
-    else $('#m6').innerHTML='<span class="bad">Casi.</span> Cuenta las ramas del árbol.';}
+  const cara={A:['águila','águilas'],S:['sol','soles']};
+  const nf=(l,c)=>l.split(c).length-1;
+  const pl=(k,c)=>cara[c][k===1?0:1];
+  const nm=m=>m===1?'1 moneda':m+' monedas';
+  const hojas=m=>{let r=[''];for(let i=0;i<m;i++)r=r.flatMap(p=>[p+'A',p+'S']);return r;};
+  /* Todas las preguntas posibles de cada nivel. Se barajan y se van sacando sin repetir; al agotarse se vuelve a barajar. */
+  function espec(L){
+    const E=[];
+    const add=(clave,m,t,hit,tipo,msg,mostrarCaminos)=>{const all=hojas(m),N=all.length,hs=all.filter(hit),c=hs.length;
+      const ans=tipo==='cuenta'?String(c):fr(c,N);
+      E.push({clave,m,t,hit,tipo,ans,msg:msg||(tipo==='cuenta'?`${c} de ${N}`:`${c} de ${N} = ${ans}`),camin:mostrarCaminos===false?'':hs.join(', ')});};
+    if(L===0){[1,2,3,4].forEach(m=>{const N=2**m,msg=m===1?'Una moneda: águila o sol = 2':Array(m).fill(2).join(' × ')+' = '+N;
+      add('A'+m,m,`Lanzamos ${nm(m)}. ¿Cuántos resultados posibles hay?`,()=>true,'cuenta',msg,false);
+      if(m>1)add('B'+m,m,`Lanzamos una moneda ${m} veces seguidas. ¿Cuántos resultados posibles hay?`,()=>true,'cuenta',msg,false);});}
+    else if(L===1||L===2){[2,3].forEach(m=>['A','S'].forEach(c=>{for(let k=0;k<=m;k++){
+      add(`${m}${c}${k}`,m,L===1?`Lanzamos ${nm(m)}. ¿De cuántas formas salen exactamente ${k} ${pl(k,c)}?`:`Lanzamos ${nm(m)}. ¿Qué probabilidad hay de ${k} ${pl(k,c)}?`,l=>nf(l,c)===k,L===1?'cuenta':'frac');}}));}
+    else if(L===3){[2,3].forEach(m=>['A','S'].forEach(c=>{
+      for(let k=1;k<=m;k++)add(`+${m}${c}${k}`,m,`Lanzamos ${nm(m)}. ¿Qué probabilidad hay de al menos ${k} ${pl(k,c)}?`,l=>nf(l,c)>=k,'frac');
+      for(let k=1;k<m;k++)add(`-${m}${c}${k}`,m,`Lanzamos ${nm(m)}. ¿Qué probabilidad hay de a lo más ${k} ${pl(k,c)}?`,l=>nf(l,c)<=k,'frac');}));}
+    else{add('T3',3,'Lanzamos 3 monedas. ¿Cuántos resultados posibles hay?',()=>true,'cuenta','2 × 2 × 2 = 8',false);
+      ['A','S'].forEach(c=>{for(let k=0;k<=3;k++)add(`e${c}${k}`,3,`Lanzamos 3 monedas. ¿Qué probabilidad hay de ${k} ${pl(k,c)}?`,l=>nf(l,c)===k,'frac');
+        for(let k=1;k<=3;k++)add(`+${c}${k}`,3,`Lanzamos 3 monedas. ¿Qué probabilidad hay de al menos ${k} ${pl(k,c)}?`,l=>nf(l,c)>=k,'frac');});}
+    return E;}
+  const mazos={},ultima={};
+  function saca(L){
+    if(!mazos[L]||!mazos[L].length){const m=espec(L);for(let i=m.length-1;i>0;i--){const j=rnd(i+1);[m[i],m[j]]=[m[j],m[i]];}
+      if(m.length>1&&m[m.length-1].clave===ultima[L]){const j=rnd(m.length-1);[m[m.length-1],m[j]]=[m[j],m[m.length-1]];}
+      mazos[L]=m;}
+    const e=mazos[L].pop();ultima[L]=e.clave;return e;}
+  function q(){done=false;$('#m6').textContent='';const L=NV.get(),o=$('#o6');const e=saca(L);
+    arbol(e.m);
+    Construir(o,e.tipo==='cuenta'?{max:2,submit:v=>res(String(v[0]))}:{n:2,sep:'/',labels:['arriba','abajo'],max:2,submit:v=>res(fr(v[0],v[1]))});
+    cur=e;$('#q6').textContent=e.t;}
+  function res(x){
+    if(String(x)===cur.ans){if(!done){score++;$('#sc6').textContent=score;}done=true;arbol(cur.m,cur.hit);
+      $('#m6').innerHTML=`<span class="ok">¡Correcto!</span> ${cur.msg}.${cur.camin?` Los caminos que cuentan, iluminados: ${cur.camin}.`:''}`;}
+    else{$('#m6').innerHTML='<span class="bad">Casi.</span> Cuenta las ramas del árbol. ';
+      const b=document.createElement('button');b.type='button';b.textContent='Ver los caminos que cuentan';
+      b.onclick=()=>{arbol(cur.m,cur.hit);$('#m6').textContent=cur.camin?`Los caminos iluminados cumplen lo que se pide: ${cur.camin}. Ahora cuéntalos y vuelve a intentar.`:'Todos los caminos están iluminados: cuéntalos.';};
+      $('#m6').appendChild(b);}}
   $('#n6').onclick=q;secs.push({root:$('#s6'),next:q});q();
 })();
 
